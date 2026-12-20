@@ -9,27 +9,43 @@ export default function ScrollToTop() {
   const circumference = 2 * Math.PI * radius;
 
   useEffect(() => {
-    const handleScroll = () => {
-      // Visibility toggle
-      const scrolled = window.scrollY;
-      setVisible(scrolled > 50);
+    let ticking = false;
 
-      // Hyper-sensitive Direct DOM Update
+    const update = () => {
+      const scrolled = window.scrollY;
+      setVisible(scrolled > 160);
+
       if (circleRef.current) {
         const totalScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const scrollPct = Math.max(0, Math.min(1, scrolled / totalScroll));
+        const scrollPct = totalScroll > 0 ? Math.max(0, Math.min(1, scrolled / totalScroll)) : 0;
         const offset = circumference - scrollPct * circumference;
         circleRef.current.style.strokeDashoffset = offset;
+      }
+      ticking = false;
+    };
+
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
       }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("resize", handleScroll, { passive: true });
+    update();
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
   }, [circumference]);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.lenis) {
+      window.lenis.scrollTo(0, { duration: 0.9 });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (

@@ -5,30 +5,30 @@ import TiltCard from "../TiltCard";
 import DownloadBtn from "../DownloadBtn";
 import { PERSONAL } from "../../data";
 
-// Animation variants
+// Minimal, calm animation variants
 const containerVariants = {
   hidden: {},
   visible: {
-    transition: { staggerChildren: 0.13, delayChildren: 0.1 }
+    transition: { staggerChildren: 0.08, delayChildren: 0.05 }
   }
 };
 
 const fadeUpVariants = {
-  hidden: { opacity: 0, y: 40 },
+  hidden: { opacity: 0, y: 18 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
   }
 };
 
 const imageVariants = {
-  hidden: { opacity: 0, scale: 0.88, y: 30 },
+  hidden: { opacity: 0, scale: 0.96, y: 16 },
   visible: {
     opacity: 1,
     scale: 1,
     y: 0,
-    transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.3 }
+    transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.15 }
   }
 };
 
@@ -44,9 +44,8 @@ const Hero = memo(({ navTo }) => {
           animate="visible"
         >
           <motion.span
-            className="section-subtitle"
+            className="section-subtitle hero-subtitle"
             variants={fadeUpVariants}
-            style={{ textAlign: "left", marginBottom: "10px", marginLeft: "0", marginRight: "auto" }}
           >
             Software Engineer &amp; Full Stack Developer
           </motion.span>

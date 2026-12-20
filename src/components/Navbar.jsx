@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import DownloadBtn from "./DownloadBtn";
 import { NAV_ITEMS, PERSONAL } from "../data";
 import { SunIcon, MoonIcon } from "./SvgIcons";
@@ -12,57 +12,57 @@ export default function Navbar({ activeNav, navTo, theme, toggleTheme }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = useRef(0);
 
-  // Scrolled state & Hide-on-scroll logic
+  // Scrolled state & gentle hide-on-scroll logic (using ref so listener attaches once)
   useEffect(() => {
     let isTicking = false;
     const onScroll = () => {
-      if (!isTicking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY;
-          
-          // Background solid state
-          setScrolled(currentScrollY > 20);
+      if (isTicking) return;
+      isTicking = true;
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const lastScrollY = lastScrollYRef.current;
 
-          // Hide/Show logic (Desktop only - simplified check)
-          if (window.innerWidth > 768) {
-            const scrollHeight = document.documentElement.scrollHeight;
-            const clientHeight = document.documentElement.clientHeight;
-            // Increased to 400px to cover the entire footer area
-            const isNearBottom = (currentScrollY + clientHeight) > (scrollHeight - 400);
+        setScrolled(currentScrollY > 20);
 
-            // Always show at the top 50px
-            if (currentScrollY <= 50) {
-              setIsVisible(true);
-            }
-            // Hide very quickly (after 20px) when scrolling down
-            else if (currentScrollY > lastScrollY && currentScrollY > 20) {
-              setIsVisible(false); // Scrolling down - hide
-            } 
-            // Only show if user scrolls up significantly (at least 100px) 
-            // AND not near the bottom of the page
-            else if (lastScrollY - currentScrollY > 100 && !isNearBottom) {
-              setIsVisible(true);  // Scrolling up - show
-            }
-          } else {
-            setIsVisible(true);    // Always visible on mobile
+        if (window.innerWidth > 768) {
+          const scrollHeight = document.documentElement.scrollHeight;
+          const clientHeight = document.documentElement.clientHeight;
+          const isNearBottom = currentScrollY + clientHeight > scrollHeight - 360;
+
+          if (currentScrollY <= 60) {
+            setIsVisible(true);
+          } else if (currentScrollY - lastScrollY > 12 && currentScrollY > 120) {
+            setIsVisible(false);
+          } else if (lastScrollY - currentScrollY > 16 && !isNearBottom) {
+            setIsVisible(true);
           }
+        } else {
+          setIsVisible(true);
+        }
 
-          setLastScrollY(currentScrollY);
-          isTicking = false;
-        });
-        isTicking = true;
-      }
+        lastScrollYRef.current = currentScrollY;
+        isTicking = false;
+      });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [lastScrollY]);
+  }, []);
 
-  // Lock body scroll when mobile menu is open
+  // Lock body scroll & pause Lenis when mobile menu is open
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    if (menuOpen) {
+      document.body.style.overflow = "hidden";
+      window.lenis?.stop();
+    } else {
+      document.body.style.overflow = "";
+      window.lenis?.start();
+    }
+    return () => {
+      document.body.style.overflow = "";
+      window.lenis?.start();
+    };
   }, [menuOpen]);
 
   const handleNavTo = id => {
@@ -106,7 +106,7 @@ export default function Navbar({ activeNav, navTo, theme, toggleTheme }) {
             ))}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+          <div className="nav-actions">
             <div className="nav-cta-group">
               <button 
                 className="theme-toggle" 
@@ -117,11 +117,11 @@ export default function Navbar({ activeNav, navTo, theme, toggleTheme }) {
                 {theme === "dark" ? <SunIcon /> : <MoonIcon />}
               </button>
               <div className="desktop-only">
-                <DownloadBtn label="CV" className="btn btn-outline" style={{ padding: "8px 16px", fontSize: "0.8rem" }} />
+                <DownloadBtn label="CV" className="btn btn-outline nav-cv-btn" />
               </div>
             </div>
 
-            <button className={`burger ${menuOpen ? "open" : ""}`} onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle Menu">
+            <button className={`burger ${menuOpen ? "open" : ""}`} onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle Menu" aria-expanded={menuOpen}>
               <div className="burger-line"></div>
               <div className="burger-line"></div>
               <div className="burger-line"></div>

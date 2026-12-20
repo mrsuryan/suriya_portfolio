@@ -54,46 +54,53 @@ export default function App() {
 
   useEffect(() => {
     document.body.className = theme === "light" ? "light-theme" : "";
-    document.documentElement.style.scrollBehavior = "smooth";
   }, [theme]);
   
   useEffect(() => {
     if (isModalOpen) {
       document.body.style.overflow = "hidden";
+      window.lenis?.stop();
     } else {
       document.body.style.overflow = "";
+      window.lenis?.start();
     }
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+      window.lenis?.start();
+    };
   }, [isModalOpen]);
 
   useEffect(() => {
-    if (isMobile) {
-      document.documentElement.style.scrollBehavior = "smooth";
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (isMobile || prefersReducedMotion) {
+      document.documentElement.style.scrollBehavior = prefersReducedMotion ? "auto" : "smooth";
       return;
     }
 
-    // Force auto scroll-behavior for Lenis to work perfectly
+    // Force auto scroll-behavior so Lenis controls wheel smoothing cleanly
     document.documentElement.style.scrollBehavior = "auto";
 
     const lenis = new Lenis({
-      lerp: 0.15, // Snappier feel
+      lerp: 0.09,
       smoothWheel: true,
-      syncTouch: true,
-      wheelMultiplier: 1.0,
+      syncTouch: false,
+      wheelMultiplier: 0.95,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
     });
 
     window.lenis = lenis;
 
+    let rafId;
     function raf(time) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
 
-    requestAnimationFrame(raf);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
+      cancelAnimationFrame(rafId);
       lenis.destroy();
       window.lenis = null;
       document.documentElement.style.scrollBehavior = "smooth";
@@ -130,11 +137,11 @@ export default function App() {
   const navTo = useCallback((id) => {
     setActiveNav(id);
     if (window.lenis) {
-      window.lenis.scrollTo(`#${id}`, { offset: -80, duration: 1.5 });
+      window.lenis.scrollTo(`#${id}`, { offset: -72, duration: 1.0 });
     } else {
       const el = document.getElementById(id);
       if (el) {
-        const offset = 80;
+        const offset = 72;
         const top = el.getBoundingClientRect().top + window.pageYOffset - offset;
         window.scrollTo({ top, behavior: "smooth" });
       }

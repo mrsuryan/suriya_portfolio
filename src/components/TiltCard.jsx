@@ -19,18 +19,17 @@ export default function TiltCard({ children, className = "" }) {
     const el = ref.current;
     if (!el) return;
 
-    // Spring lerp — 0.22 feels snappy but not jittery
-    cur.current.rx += (tgt.current.rx - cur.current.rx) * 0.22;
-    cur.current.ry += (tgt.current.ry - cur.current.ry) * 0.22;
-    cur.current.gx += (tgt.current.gx - cur.current.gx) * 0.22;
-    cur.current.gy += (tgt.current.gy - cur.current.gy) * 0.22;
+    // Smooth minimal lerp — subtle and calm
+    cur.current.rx += (tgt.current.rx - cur.current.rx) * 0.16;
+    cur.current.ry += (tgt.current.ry - cur.current.ry) * 0.16;
+    cur.current.gx += (tgt.current.gx - cur.current.gx) * 0.16;
+    cur.current.gy += (tgt.current.gy - cur.current.gy) * 0.16;
 
     const { rx, ry, gx, gy } = cur.current;
-    el.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-14px) scale(1.025)`;
+    el.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-6px) scale(1.012)`;
     el.style.boxShadow = `
-      0 40px 80px rgba(0,0,0,.6),
-      ${-ry * 1.5}px ${rx * 1.5}px 40px rgba(0,245,196,.08),
-      0 0 60px rgba(0,245,196,.06)
+      0 24px 48px rgba(0,0,0,.42),
+      ${-ry * 1.1}px ${rx * 1.1}px 28px rgba(0,243,255,.06)
     `;
     el.style.setProperty("--gx", `${gx}%`);
     el.style.setProperty("--gy", `${gy}%`);
@@ -38,20 +37,27 @@ export default function TiltCard({ children, className = "" }) {
     if (active.current) rafRef.current = requestAnimationFrame(animate);
   };
 
+  const canTilt = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(hover: hover) and (pointer: fine)").matches &&
+    !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
   const onMove = e => {
+    if (!canTilt()) return;
     const el = ref.current;
     if (!el) return;
     const r  = el.getBoundingClientRect();
     const x  = e.clientX - r.left;
     const y  = e.clientY - r.top;
-    tgt.current.rx = ((y - r.height / 2) / r.height) * -14;
-    tgt.current.ry = ((x - r.width  / 2) / r.width ) *  18;
+    tgt.current.rx = ((y - r.height / 2) / r.height) * -6;
+    tgt.current.ry = ((x - r.width  / 2) / r.width ) *  7;
     tgt.current.gx = (x / r.width)  * 100;
     tgt.current.gy = (y / r.height) * 100;
-    el.style.borderColor = "rgba(0,245,196,.35)";
+    el.style.borderColor = "rgba(0,243,255,.32)";
   };
 
   const onEnter = () => {
+    if (!canTilt()) return;
     active.current = true;
     rafRef.current = requestAnimationFrame(animate);
   };

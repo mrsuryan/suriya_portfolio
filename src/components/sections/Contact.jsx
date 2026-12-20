@@ -41,7 +41,7 @@ const Contact = memo(({ sent, isSubmitting, handleFormSubmit }) => {
             </div>
           </div>
 
-          <div className="glass contact-form-glass rev-right" data-delay="0.15" style={{ padding: "40px" }}>
+          <div className="glass contact-form-glass rev-right" data-delay="0.15">
             {sent ? (
               <div style={{ textAlign: "center", padding: "40px 0" }}>
                 <div style={{ fontSize: "3rem", marginBottom: "20px" }}>🚀</div>

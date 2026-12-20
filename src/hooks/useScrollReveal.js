@@ -1,51 +1,68 @@
 import { useEffect } from "react";
 
 /**
- * Upgraded scroll reveal hook — watches multiple animation classes:
- * .rev        → fade up
- * .rev-left   → slide in from left
- * .rev-right  → slide in from right
- * .rev-scale  → scale in from 0.85
- * .rev-blur   → blur to clear
- * .reveal     → legacy alias for .rev
- *
- * Also supports data-delay="0.2" for stagger timing.
+ * Minimal, GPU-composited scroll reveal hook.
+ * Watches: .rev, .revl, .revr, .tl-node, .reveal, .rev-left, .rev-right, .rev-scale, .rev-blur
+ * Supports data-delay="0.1" (clamped gently for a crisp, unhurried feel)
+ * and cleans up observers & inline transition delays properly.
  */
 export default function useScrollReveal() {
   useEffect(() => {
     const SELECTOR = ".rev, .revl, .revr, .tl-node, .reveal, .rev-left, .rev-right, .rev-scale, .rev-blur";
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const isMobile = window.innerWidth <= 768;
 
-    const observe = () => {
-      const targets = document.querySelectorAll(SELECTOR);
+    const targets = document.querySelectorAll(SELECTOR);
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const delay = entry.target.dataset.delay || "0";
-              entry.target.style.transitionDelay = `${delay}s`;
-              entry.target.classList.add("in");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
-      );
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      targets.forEach((t) => t.classList.add("in"));
+      return;
+    }
 
-      targets.forEach((t) => observer.observe(t));
-      return observer;
-    };
+    const timers = new Set();
 
-    const observer = observe();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const rawDelay = parseFloat(el.dataset.delay || "0");
+          // Keep staggers subtle and quick (max 0.28s desktop, 0.14s mobile)
+          const delay = Number.isFinite(rawDelay)
+            ? Math.min(rawDelay * (isMobile ? 0.45 : 0.7), isMobile ? 0.14 : 0.28)
+            : 0;
 
-    // Re-observe after a short delay to catch dynamically rendered elements
-    const timer = setTimeout(() => {
-      observer.disconnect();
-      observe();
-    }, 300);
+          el.style.transitionDelay = `${delay.toFixed(2)}s`;
+          el.classList.add("in");
+          observer.unobserve(el);
+
+          // Remove inline delay after reveal finishes so hover transitions respond immediately
+          const cleanupId = window.setTimeout(() => {
+            el.style.transitionDelay = "";
+            timers.delete(cleanupId);
+          }, (delay + 0.75) * 1000);
+          timers.add(cleanupId);
+        });
+      },
+      {
+        threshold: isMobile ? 0.04 : 0.1,
+        rootMargin: isMobile ? "0px 0px -24px 0px" : "0px 0px -48px 0px",
+      }
+    );
+
+    targets.forEach((t) => observer.observe(t));
+
+    // Re-scan once for any elements mounted right after initial effect
+    const rescanId = window.setTimeout(() => {
+      document.querySelectorAll(SELECTOR).forEach((t) => {
+        if (!t.classList.contains("in")) observer.observe(t);
+      });
+    }, 250);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(rescanId);
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
       observer.disconnect();
     };
   }, []);
