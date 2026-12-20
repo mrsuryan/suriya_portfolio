@@ -3,7 +3,7 @@ const fs = require('fs');
 
 async function optimizeImages() {
   const images = [
-    { in: 'public/suriya_img.png', out: 'public/suriya_img.webp', width: 800 },
+    { in: 'public/my_image.png', out: 'public/my_image.png', width: 800 },
     { in: 'public/projects/cinemaflow.png', out: 'public/projects/cinemaflow.webp', width: 1000 },
     { in: 'public/projects/trev.png', out: 'public/projects/trev.webp', width: 1000 },
     { in: 'public/projects/ecommerce.png', out: 'public/projects/ecommerce.webp', width: 1000 }
